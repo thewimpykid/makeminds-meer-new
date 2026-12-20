@@ -19,4 +19,8 @@ public final class HardwareNames {
     // Servos (not yet confirmed on the robot)
     public static final String GATE_SERVO = "gate";
     public static final String LIMELIGHT = "limelight"; // Configuration name unconfirmed.
+
+    // Cow catcher arm servos (r16). Names are ours until added to the Control Hub configuration.
+    public static final String CATCHER_LEFT = "catcherLeft";
+    public static final String CATCHER_RIGHT = "catcherRight";
 }

@@ -43,13 +43,15 @@ public class CatcherMount extends LinearOpMode {
     // The left servo is mirrored, so its direction is reversed and the same numbers mean the same arm pose.
     static final double DOWN_LEFT = 0.21;
     static final double DOWN_RIGHT = 0.21;
-    static final double UP_LEFT = 0.79;
-    static final double UP_RIGHT = 0.79;
+    // UP starts about 1.5 deg of arm short of the stow stop; trim up until the arm just touches.
+    static final double UP_LEFT = 0.78;
+    static final double UP_RIGHT = 0.78;
     static final double CENTRE = 0.5;
-    // Trim window: about 9 deg of arm past each nominal end, enough to correct a gear seated one tooth off.
-    // Anything outside is a typo, not a calibration.
-    static final double MIN_POS = 0.15;
-    static final double MAX_POS = 0.85;
+    // Hard trim window: about 1.5 deg of arm past each end. The torque servo stalls at about 2.1 N m, roughly
+    // 4x what the printed 48T teeth were checked for, so it must never be able to drive an arm into a stop.
+    // A gear seated a tooth off is fixed by re-seating it (about 7 deg of arm), not by trimming.
+    static final double MIN_POS = 0.20;
+    static final double MAX_POS = 0.80;
 
     static final boolean LEFT_REVERSED = true;   // PLACEHOLDER: flip if A sends the left arm up
     static final boolean RIGHT_REVERSED = false; // PLACEHOLDER: flip if A sends the right arm up

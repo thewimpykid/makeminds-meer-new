@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
@@ -18,8 +19,8 @@ import com.qualcomm.robotcore.util.Range;
  *   4. Nudge with the D-pad until the arm just touches the stop without buzzing, and copy the
  *      telemetry numbers into DOWN_* and UP_* below.
  *
- * Why trim matters: the 2:1 gears use 174 of the servo's 177 deg, about 1.5 deg spare at each end,
- * while one spline tooth on the servo is about 14 deg. The gear will rarely land exactly, so the
+ * Why trim matters: the 2:1 gears turn the servo 174 deg for the 87 deg arm swing, and one spline tooth
+ * on the servo is about 14 deg (7 deg of arm). The gear will rarely land exactly, so the
  * end positions must be measured, not assumed. A servo pushing an arm into a stop stalls and heats.
  *
  * gamepad1:
@@ -32,13 +33,23 @@ import com.qualcomm.robotcore.util.Range;
 @TeleOp(name = "Catcher Mount", group = "Tuning")
 public class CatcherMount extends LinearOpMode {
 
-    // PLACEHOLDERS until the real ends are measured with this OpMode. Position 0..1 of servo travel.
+    // goBILDA 2000 Series torque servos, 300 deg over 500..2500 us (owner 12/20: not the 180 deg Proton).
+    // With that PWM range, position 0..1 = 300 deg of servo. The 2:1 gears need 174 deg of servo for
+    // 0..87 deg of arm = 0.58 of the range, centred on 0.5 so CENTRE is mid-swing (about 43 deg of arm).
+    // Without setPwmRange the hub sends 600..2400 us, 0..1 would only cover about 270 deg, and these numbers would be off.
+    static final double PWM_MIN_US = 500;
+    static final double PWM_MAX_US = 2500;
+    // PLACEHOLDERS until the real ends are measured with this OpMode.
     // The left servo is mirrored, so its direction is reversed and the same numbers mean the same arm pose.
-    static final double DOWN_LEFT = 0.02;
-    static final double DOWN_RIGHT = 0.02;
-    static final double UP_LEFT = 0.98;
-    static final double UP_RIGHT = 0.98;
+    static final double DOWN_LEFT = 0.21;
+    static final double DOWN_RIGHT = 0.21;
+    static final double UP_LEFT = 0.79;
+    static final double UP_RIGHT = 0.79;
     static final double CENTRE = 0.5;
+    // Trim window: about 9 deg of arm past each nominal end, enough to correct a gear seated one tooth off.
+    // Anything outside is a typo, not a calibration.
+    static final double MIN_POS = 0.15;
+    static final double MAX_POS = 0.85;
 
     static final boolean LEFT_REVERSED = true;   // PLACEHOLDER: flip if A sends the left arm up
     static final boolean RIGHT_REVERSED = false; // PLACEHOLDER: flip if A sends the right arm up
@@ -56,6 +67,11 @@ public class CatcherMount extends LinearOpMode {
         Servo right = hardwareMap.get(Servo.class, HardwareNames.CATCHER_RIGHT);
         left.setDirection(LEFT_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
         right.setDirection(RIGHT_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
+        for (Servo sv : new Servo[] {left, right}) {
+            if (sv instanceof PwmControl) {
+                ((PwmControl) sv).setPwmRange(new PwmControl.PwmRange(PWM_MIN_US, PWM_MAX_US));
+            }
+        }
 
         telemetry.addLine("Catcher Mount: press START, then A = DOWN, Y = UP, X = CENTRE.");
         telemetry.addLine("Servos do not move until you pick a pose.");
@@ -91,8 +107,8 @@ public class CatcherMount extends LinearOpMode {
                 if (lDown.fire(gamepad1.dpad_down, t))  leftPos -= step;
                 if (rUp.fire(gamepad1.dpad_right, t))   rightPos += step;
                 if (rDown.fire(gamepad1.dpad_left, t))  rightPos -= step;
-                leftPos = Range.clip(leftPos, 0, 1);
-                rightPos = Range.clip(rightPos, 0, 1);
+                leftPos = Range.clip(leftPos, MIN_POS, MAX_POS);
+                rightPos = Range.clip(rightPos, MIN_POS, MAX_POS);
 
                 // B turns PWM off on the controller, so turn it back on for both before commanding.
                 left.getController().pwmEnable();

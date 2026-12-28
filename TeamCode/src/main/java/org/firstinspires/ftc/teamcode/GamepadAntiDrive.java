@@ -18,6 +18,9 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  *   left bumper    press: outtake on/off (ON at start, holds SHOOT_RPM with P + F speed control)
  *   right trigger  held down: gate open; intake/transfer run at GATE_OPEN_PAUSE_POWER for GATE_OPEN_PAUSE_S,
  *                  then feed at full power; released: gate closed
+ *   A              press: cow catcher slowly DOWN, both arms
+ *   X              press: cow catcher slowly UP, both arms
+ *                  (locked until the direction check in "Catcher Mount r19f" has been done on this robot)
  */
 @TeleOp(name = "GamepadAntiDrive", group = "TeleOp")
 public class GamepadAntiDrive extends LinearOpMode {
@@ -86,6 +89,9 @@ public class GamepadAntiDrive extends LinearOpMode {
         }
         gate.setDirection(GATE_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
 
+        CowCatcher catcher = CowCatcher.find(hardwareMap);
+        ElapsedTime catcherClock = new ElapsedTime();
+
         boolean intakeOn = false;
         boolean outtakeOn = true;
         boolean rightBumperWasDown = false;
@@ -153,6 +159,16 @@ public class GamepadAntiDrive extends LinearOpMode {
 
             gate.setPosition(degToPosition(gateOpen ? GATE_OPEN_DEG : GATE_CLOSED_DEG));
 
+            if (catcher != null) {
+                // Start + A pairs the gamepad with the Driver Station, so it must not move the arms.
+                if (!gamepad1.start) {
+                    if (gamepad1.a) catcher.moveBothTo(CowCatcher.DOWN_DEG);
+                    else if (gamepad1.x) catcher.moveBothTo(CowCatcher.UP_DEG);
+                }
+                catcher.update(catcherClock.seconds());
+                catcherClock.reset();
+            }
+
             telemetry.addData("Intake + transfer", pausing ? "PAUSED (gate opening)"
                     : feeding ? (gateOpen && !intakeOn ? "ON (feeding, gate open)" : "ON") : "OFF");
             if (shooterFaulted) {
@@ -161,6 +177,9 @@ public class GamepadAntiDrive extends LinearOpMode {
             telemetry.addData("Outtake", outtakeOn ? "ON" : "OFF");
             telemetry.addData("Outtake RPM", "%.0f / %.0f target, power %.2f", shooterRpm, shootRpm(), outtakePower);
             telemetry.addData("Gate", gateOpen ? "OPEN" : "CLOSED");
+            telemetry.addData("Catcher", catcher == null ? "not in the robot configuration"
+                    : !catcher.isDirectionSaved() ? "LOCKED: run Catcher Mount r19f first"
+                    : catcher.isHolding() ? catcher.left.report() : "free, A = down, X = up");
             telemetry.update();
         }
 

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.PwmControl;
@@ -30,6 +31,9 @@ import com.qualcomm.robotcore.util.Range;
  *   right bumper        fine steps while held
  *   B                   release both servos (stop holding, PWM off)
  */
+// Disabled: its 0.21 / 0.78 are for the old 2:1 gears. On the r19f catcher (arm straight on the servo) they would
+// drive the arms hard into the stops. Use "Catcher Mount r19f".
+@Disabled
 @TeleOp(name = "Catcher Mount", group = "Tuning")
 public class CatcherMount extends LinearOpMode {
 

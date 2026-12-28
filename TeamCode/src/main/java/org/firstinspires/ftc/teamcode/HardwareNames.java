@@ -20,7 +20,7 @@ public final class HardwareNames {
     public static final String GATE_SERVO = "gate";
     public static final String LIMELIGHT = "limelight"; // Configuration name unconfirmed.
 
-    // Cow catcher arm servos (r16). Names are ours until added to the Control Hub configuration.
+    // Cow catcher arm servos (r19f, see CowCatcher). Names are ours until added to the Control Hub configuration.
     public static final String CATCHER_LEFT = "catcherLeft";
     public static final String CATCHER_RIGHT = "catcherRight";
 }

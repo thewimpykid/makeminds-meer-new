@@ -11,6 +11,7 @@ Both `Hive Follow RED` and `Hive Follow BLUE` compile against FTC SDK 12.0.0 and
 - Left stick: unchanged robot-centric translation. Right stick X: unchanged clockwise turn.
 - Right bumper: unchanged intake/transfer toggle.
 - Left bumper: unchanged outtake toggle and fault-reset behavior.
+- A: cow catcher slowly down. X: cow catcher slowly up (inherited from GamepadAntiDrive; locked until the direction check in "Catcher Mount r19f" is done). Follow is on the right trigger now; the "Hold A" lines below are the old control.
 - Right trigger: unchanged gate and timed feed pause, including while following.
 - Hold A: follow the selected UP cell. Release immediately returns manual control.
 - Any of the four stick axes above 0.10 cancels follow. Release A before re-engaging, so centering a stick cannot unexpectedly resume a route.

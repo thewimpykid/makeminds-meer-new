@@ -90,7 +90,6 @@ public class GamepadAntiDrive extends LinearOpMode {
         gate.setDirection(GATE_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
 
         CowCatcher catcher = CowCatcher.find(hardwareMap);
-        ElapsedTime catcherClock = new ElapsedTime();
 
         boolean intakeOn = false;
         boolean outtakeOn = true;
@@ -162,11 +161,10 @@ public class GamepadAntiDrive extends LinearOpMode {
             if (catcher != null) {
                 // Start + A pairs the gamepad with the Driver Station, so it must not move the arms.
                 if (!gamepad1.start) {
-                    if (gamepad1.a) catcher.moveBothTo(CowCatcher.DOWN_DEG);
-                    else if (gamepad1.x) catcher.moveBothTo(CowCatcher.UP_DEG);
+                    if (gamepad1.a) catcher.moveDown();
+                    else if (gamepad1.x) catcher.moveUp();
                 }
-                catcher.update(catcherClock.seconds());
-                catcherClock.reset();
+                catcher.update();
             }
 
             telemetry.addData("Intake + transfer", pausing ? "PAUSED (gate opening)"

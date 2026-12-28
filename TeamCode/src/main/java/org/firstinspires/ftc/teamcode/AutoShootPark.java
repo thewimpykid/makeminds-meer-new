@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Shoot and park: shoot the preloads, then drive to the end point.
  *
  *   INIT   gate closed, Pinpoint set up (keep the robot still)
+ *          cow catcher arms go UP slowly (about 4 s, HANDS OFF); locked until the direction check is saved
  *   PLAY   1. SHOOT PRELOADS at START:
  *             spin the outtake up to SHOOT_RPM (P + F control, same as GamepadAntiDrive),
  *             open the gate, intake/transfer at GATE_OPEN_PAUSE_POWER for GATE_OPEN_PAUSE_S,
@@ -59,6 +60,7 @@ public class AutoShootPark extends LinearOpMode {
     private DcMotor shooterB;
     private Servo gate;
     private Follower follower;
+    private CowCatcher catcher;   // null when the servos are not in the robot configuration
     private boolean shooterFaulted = false;
     private String step = "INIT";
 
@@ -78,6 +80,8 @@ public class AutoShootPark extends LinearOpMode {
         gate.setDirection(GamepadAntiDrive.GATE_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
         closeGate();
 
+        catcher = CowCatcher.find(hardwareMap);
+
         PoseFactory degrees = PoseFactory.degrees();
         Pose start = degrees.of(START_X, START_Y, START_HEADING);
         Pose control1 = degrees.of(CONTROL1_X, CONTROL1_Y, 0);
@@ -89,9 +93,7 @@ public class AutoShootPark extends LinearOpMode {
         follower = Constants.create(hardwareMap);          // drive motors + Pinpoint + Foresight
         follower.setPose(start);
 
-        telemetry.addLine("AutoSimpleRed ready: gate closed. Press PLAY.");
-        telemetry.update();
-        waitForStart();
+        CowCatcher.raiseUntilStart(this, catcher, "AutoSimpleRed ready: gate closed. Press PLAY.");
         follower.setPose(start);
 
         // 1. shoot the preloads (unchanged)
@@ -101,9 +103,16 @@ public class AutoShootPark extends LinearOpMode {
         drive("2 driving to end", toEnd, 0, false);
         step = "DONE, holding the end point";
         while (opModeIsActive()) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             showPath();
         }
+    }
+
+    /** Every loop: path following, and the catcher in case PLAY came before the arms were up. */
+    private void updateRobot() {
+        follower.update();
+        PoseStorage.save(follower.pose());
+        if (catcher != null) catcher.update();
     }
 
     /**
@@ -114,7 +123,7 @@ public class AutoShootPark extends LinearOpMode {
         step = name + ": spin up";
         ElapsedTime timer = new ElapsedTime();
         while (opModeIsActive() && timer.seconds() < SPIN_UP_TIMEOUT_S && !shooterFaulted) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             double rpm = updateShooter(true);
             if (Math.abs(SHOOT_RPM - rpm) <= RPM_TOLERANCE) break;
             show();
@@ -124,7 +133,7 @@ public class AutoShootPark extends LinearOpMode {
         openGate();
         timer.reset();
         while (opModeIsActive() && timer.seconds() < GATE_OPEN_PAUSE_S) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             updateShooter(true);
             setFeed(GATE_OPEN_PAUSE_POWER);
             show();
@@ -133,7 +142,7 @@ public class AutoShootPark extends LinearOpMode {
         step = name + ": shooting";
         timer.reset();
         while (opModeIsActive() && timer.seconds() < feedTimeS) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             updateShooter(true);
             setFeed(FEED_POWER);
             show();
@@ -150,7 +159,7 @@ public class AutoShootPark extends LinearOpMode {
         step = name;
         follower.follow(path);
         while (opModeIsActive()) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             updateShooter(outtakeOn);
             setFeed(intakePower);
             showPath();

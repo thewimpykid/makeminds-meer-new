@@ -1,9 +1,11 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import com.qualcomm.robotcore.util.ReadWriteFile;
 
@@ -13,12 +15,12 @@ import java.io.File;
 
 /**
  * Cow catcher r19f, two arms joined by the tray. The only place that holds catcher positions: the drive
- * programs and "Catcher Mount r19f" both use it.
+ * programs, the autos and "Catcher Mount r19f" all use it.
  *
  * The arm sits straight on the servo hub, so arm degrees are servo degrees: 0 = on the down stop,
  * 87 = on the up stop.
  *
- * DOWN 0.355 and UP 0.628 are CALCULATED from the CAD and have NOT been tested on the robot.
+ * DOWN 0.355 and UP 0.638 are CALCULATED from the CAD and have NOT been tested on the robot.
  */
 final class CowCatcher {
 
@@ -31,7 +33,18 @@ final class CowCatcher {
     // Centre is mid-swing, so a hub fitted there reaches both ends.
     static final double CENTRE_DEG = 43.5;
     static final double DOWN_DEG = 0;     // position 0.355
-    static final double UP_DEG = 82;      // position 0.628. Short of the 87 stop on purpose.
+
+    // UP, position 0.638. The robot only fits the 18 in start box from about 83 deg up (CAD), and on the 87
+    // stop the servo would stall. Each side has its own number because each servo hub can sit up to 2 deg off:
+    // find the real stop with "Catcher Mount r19f" and put the angle 2 deg below it here.
+    static final double LEFT_UP_DEG = 85;
+    static final double RIGHT_UP_DEG = 85;
+
+    // Do the arms stay up when the servos lose power (every time an OpMode ends)? NOT TESTED on the robot.
+    // Set to false if they fall: the next slow move then starts from DOWN.
+    static final boolean STAY_UP_WITHOUT_POWER = true;
+    // After this long somebody has probably moved the arms by hand, so the old angle is worth nothing.
+    static final double REMEMBER_S = 120;
 
     // Starting guess for the direction check only. The checked result is saved on the hub.
     static final boolean LEFT_REVERSED = true;
@@ -40,8 +53,13 @@ final class CowCatcher {
     // A servo jumps at full speed to a new position. Ramping keeps the tray slow enough to stop by hand.
     static final double RAMP_DEG_PER_S = 20;
 
+    // The servos report no position. Static, so that the TeleOp knows where the auto left the arms.
+    private static double lastLeftDeg, lastRightDeg;
+    private static ElapsedTime sinceLast = null;
+
     final Side left;
     final Side right;
+    private final ElapsedTime clock = new ElapsedTime();
     private boolean holding = false;
     private boolean directionSaved = false;
 
@@ -89,36 +107,83 @@ final class CowCatcher {
     private static String word(Side s) { return s.reversed ? "REVERSE" : "FORWARD"; }
 
     /** Powers the servos at this angle. They report no position, so this first move is NOT slow. */
-    void start(double deg) {
-        left.start(deg);
-        right.start(deg);
+    void start(double deg) { start(deg, deg); }
+
+    private void start(double leftDeg, double rightDeg) {
+        left.start(leftDeg);
+        right.start(rightDeg);
         holding = true;
+        clock.reset();
+        remember();
+    }
+
+    private void remember() {
+        lastLeftDeg = left.command;
+        lastRightDeg = right.command;
+        sinceLast = new ElapsedTime();
     }
 
     void release() {
         left.release();
         right.release();
         holding = false;
+        sinceLast = null;
+    }
+
+    void moveDown() { moveTo(DOWN_DEG, DOWN_DEG); }
+
+    void moveUp() { moveTo(LEFT_UP_DEG, RIGHT_UP_DEG); }
+
+    /**
+     * For the drive programs and autos: both arms slowly to these angles. Refused until the direction check is
+     * saved, because one arm going up while the other goes down would twist the tray.
+     */
+    private void moveTo(double leftDeg, double rightDeg) {
+        if (!directionSaved) return;
+        if (!holding) {
+            // The ramp must start where the arms really are, or the first move is a jump.
+            if (rememberedAngleCounts()) start(lastLeftDeg, lastRightDeg);
+            else start(DOWN_DEG);
+        }
+        left.target = leftDeg;
+        right.target = rightDeg;
+    }
+
+    private static boolean rememberedAngleCounts() {
+        return STAY_UP_WITHOUT_POWER && sinceLast != null && sinceLast.seconds() < REMEMBER_S;
     }
 
     /**
-     * For the drive programs: both arms slowly to this angle. Refused until the direction check is saved,
-     * because one arm going up while the other goes down would twist the tray.
+     * For the autos, instead of waitForStart(): raises the arms during INIT, because with the arms down the robot
+     * is longer than 18 in (R102, R103.B). Never in a TeleOp: its INIT falls between auto and teleop, where
+     * powered movement is a foul (G403). If PLAY comes early, the auto's own update() calls finish the move.
      */
-    void moveBothTo(double deg) {
-        if (!directionSaved) return;
-        // An arm without power falls onto its down stop, so starting there gives a slow first move.
-        if (!holding) start(DOWN_DEG);
-        left.target = deg;
-        right.target = deg;
+    static void raiseUntilStart(LinearOpMode auto, CowCatcher catcher, String readyLine) {
+        if (catcher != null) catcher.moveUp();
+        while (auto.opModeInInit()) {
+            if (catcher != null) catcher.update();
+            auto.telemetry.addLine(readyLine);
+            auto.telemetry.addData("Catcher", catcher == null ? "not in the robot configuration"
+                    : !catcher.directionSaved ? "LOCKED, arms stay DOWN: run Catcher Mount r19f first"
+                    : catcher.isMoving() ? "GOING UP, HANDS OFF" : "UP, holding");
+            auto.telemetry.update();
+            auto.sleep(20);
+        }
+        auto.waitForStart();
     }
 
-    void update(double dt) {
+    boolean isMoving() { return holding && (left.isMoving() || right.isMoving()); }
+
+    /** Call every loop: moves the arms on by the time since the last call. */
+    void update() {
+        double dt = clock.seconds();
+        clock.reset();
         if (!holding) return;
         // Capped so a slow loop cannot turn the ramp into a jump.
         double most = RAMP_DEG_PER_S * Math.min(dt, 0.1);
         left.update(most);
         right.update(most);
+        remember();
     }
 
     /** One arm, in arm degrees. */
@@ -163,6 +228,8 @@ final class CowCatcher {
             command += Range.clip(target - command, -most, most);
             servo.setPosition(position());
         }
+
+        private boolean isMoving() { return Math.abs(target - command) > 0.01; }
 
         private double position() { return 0.5 + (command - CENTRE_DEG) / SERVO_RANGE_DEG; }
 

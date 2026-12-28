@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Built from the "AutoScoopRed2" plan in the Auto path planner.
  *
  *   INIT   gate closed, Pinpoint set up (keep the robot still)
+ *          cow catcher arms go UP slowly (about 4 s, HANDS OFF); locked until the direction check is saved
  *   PLAY   1. DRIVE START -> FORWARD (straight ahead), outtake spinning up
  *          2. DRIVE FORWARD -> SHOOT1 (straight line), outtake spinning up
  *          3. WAIT SHOOT_SETTLE_S, then SHOOT THE PRELOADS:
@@ -83,6 +84,7 @@ public class AutoScoopRed2 extends LinearOpMode {
     private DcMotor shooterB;
     private Servo gate;
     private Follower follower;
+    private CowCatcher catcher;   // null when the servos are not in the robot configuration
     private boolean shooterFaulted = false;
     private String step = "INIT";
 
@@ -101,6 +103,8 @@ public class AutoScoopRed2 extends LinearOpMode {
         }
         gate.setDirection(GamepadAntiDrive.GATE_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
         closeGate();
+
+        catcher = CowCatcher.find(hardwareMap);
 
         PoseFactory degrees = PoseFactory.degrees();
         Pose start = degrees.of(START_X, START_Y, START_HEADING);
@@ -122,9 +126,7 @@ public class AutoScoopRed2 extends LinearOpMode {
         follower = Constants.create(hardwareMap);          // drive motors + Pinpoint + Foresight
         follower.setPose(start);
 
-        telemetry.addLine("AutoScoopRed2 ready: gate closed. Press PLAY.");
-        telemetry.update();
-        waitForStart();
+        CowCatcher.raiseUntilStart(this, catcher, "AutoScoopRed2 ready: gate closed. Press PLAY.");
         follower.setPose(start);
 
         // 1. come straight out a little, outtake spinning up
@@ -155,9 +157,16 @@ public class AutoScoopRed2 extends LinearOpMode {
         drive("8 parking", toEnd, 0, false);
         step = "DONE, holding the end point";
         while (opModeIsActive()) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             showPath();
         }
+    }
+
+    /** Every loop: path following, and the catcher in case PLAY came before the arms were up. */
+    private void updateRobot() {
+        follower.update();
+        PoseStorage.save(follower.pose());
+        if (catcher != null) catcher.update();
     }
 
     /**
@@ -168,7 +177,7 @@ public class AutoScoopRed2 extends LinearOpMode {
         step = name + ": spin up";
         ElapsedTime timer = new ElapsedTime();
         while (opModeIsActive() && timer.seconds() < SPIN_UP_TIMEOUT_S && !shooterFaulted) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             double rpm = updateShooter(true);
             if (Math.abs(SHOOT_RPM - rpm) <= RPM_TOLERANCE) break;
             show();
@@ -178,7 +187,7 @@ public class AutoScoopRed2 extends LinearOpMode {
         openGate();
         timer.reset();
         while (opModeIsActive() && timer.seconds() < GATE_OPEN_PAUSE_S) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             updateShooter(true);
             setFeed(GATE_OPEN_PAUSE_POWER);
             show();
@@ -187,7 +196,7 @@ public class AutoScoopRed2 extends LinearOpMode {
         step = name + ": shooting";
         timer.reset();
         while (opModeIsActive() && timer.seconds() < feedTimeS) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             updateShooter(true);
             setFeed(FEED_POWER);
             show();
@@ -204,7 +213,7 @@ public class AutoScoopRed2 extends LinearOpMode {
         step = name;
         follower.follow(path);
         while (opModeIsActive()) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             updateShooter(outtakeOn);
             setFeed(intakePower);
             showPath();
@@ -217,7 +226,7 @@ public class AutoScoopRed2 extends LinearOpMode {
         step = name;
         ElapsedTime timer = new ElapsedTime();
         while (opModeIsActive() && timer.seconds() < seconds) {
-            follower.update(); PoseStorage.save(follower.pose());
+            updateRobot();
             updateShooter(outtakeOn);
             setFeed(intakePower);
             showPath();

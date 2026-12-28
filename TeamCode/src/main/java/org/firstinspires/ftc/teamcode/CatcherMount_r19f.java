@@ -25,8 +25,9 @@ import com.qualcomm.robotcore.util.Range;
 @TeleOp(name = "Catcher Mount r19f", group = "Tuning")
 public class CatcherMount_r19f extends LinearOpMode {
 
-    // The hub can only land within about 2 deg (25 teeth), so 85 still stays short of the 87 stop.
-    static final double MAX_DEG = 85;
+    // D-pad limit only, Y goes to UP. The hub can land up to 2 deg off (25 teeth), so the 87 stop can be
+    // anywhere from 85 to 89 here, and it must be reachable to be found.
+    static final double MAX_DEG = 89;
     // Below 0 the hub screws run free in the arm slots (10.5 deg), so a little past DOWN is harmless.
     static final double MIN_DEG = -6;
     // Until the direction is checked, "up" may really be "down". 15 deg shows it and hits nothing.
@@ -56,14 +57,11 @@ public class CatcherMount_r19f extends LinearOpMode {
         waitForStart();
 
         ElapsedTime clock = new ElapsedTime();
-        double last = clock.seconds();
         Repeat up = new Repeat(), down = new Repeat();
         boolean flipWasDown = false;
 
         while (opModeIsActive()) {
             double now = clock.seconds();
-            double dt = now - last;
-            last = now;
 
             boolean lb = gamepad1.left_bumper, rb = gamepad1.right_bumper, back = gamepad1.back;
             boolean flip = back && (lb != rb);
@@ -86,8 +84,8 @@ public class CatcherMount_r19f extends LinearOpMode {
                     checked = true;
                     catcher.saveDirection();
                 }
-                if (checked && gamepad1.a) target(catcher, CowCatcher.DOWN_DEG);
-                if (checked && gamepad1.y) target(catcher, CowCatcher.UP_DEG);
+                if (checked && gamepad1.a) catcher.moveDown();
+                if (checked && gamepad1.y) catcher.moveUp();
 
                 double step = gamepad1.left_trigger > 0.5 ? FINE_STEP_DEG : STEP_DEG;
                 double move = 0;
@@ -101,7 +99,7 @@ public class CatcherMount_r19f extends LinearOpMode {
             // Every loop, whatever branch ran, or a flip held through X would block the next one.
             flipWasDown = flip;
 
-            catcher.update(dt);
+            catcher.update();
             show(catcher);
         }
     }
@@ -128,7 +126,7 @@ public class CatcherMount_r19f extends LinearOpMode {
         } else {
             telemetry.addLine("D-pad = both sides. LB / RB held = one side. A = DOWN, Y = UP.");
             telemetry.addLine("DOWN: stop as soon as the arm rests on its stop.");
-            telemetry.addLine("UP: stay just short of the stop. Buzzing = stalling, go back one step.");
+            telemetry.addLine("UP: small steps until it touches the stop, note the angle, go back 2 deg. Buzzing = stalling.");
         }
         telemetry.addData(catcher.left.name, catcher.isHolding() ? catcher.left.report() : "free");
         telemetry.addData(catcher.right.name, catcher.isHolding() ? catcher.right.report() : "free");

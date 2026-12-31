@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -22,6 +23,9 @@ import com.qualcomm.robotcore.util.Range;
  *
  * Order: direction check with bare servo shafts, hubs on at CENTRE, arms on, then find the ends.
  */
+// Disabled while CowCatcher runs the right servo only, on positions measured with "Cowcatcher Tuner": the centre,
+// flip and limits here are for the CAD angles. Enable it again together with CowCatcher.LEFT_ENABLED.
+@Disabled
 @TeleOp(name = "Catcher Mount r19f", group = "Tuning")
 public class CatcherMount_r19f extends LinearOpMode {
 

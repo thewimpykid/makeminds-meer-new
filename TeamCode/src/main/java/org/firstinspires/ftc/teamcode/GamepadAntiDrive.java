@@ -177,7 +177,7 @@ public class GamepadAntiDrive extends LinearOpMode {
             telemetry.addData("Gate", gateOpen ? "OPEN" : "CLOSED");
             telemetry.addData("Catcher", catcher == null ? "not in the robot configuration"
                     : !catcher.isDirectionSaved() ? "LOCKED: run Catcher Mount r19f first"
-                    : catcher.isHolding() ? catcher.left.report() : "free, A = down, X = up");
+                    : catcher.isHolding() ? catcher.right.report() : "free, A = down, X = up");
             telemetry.update();
         }
 

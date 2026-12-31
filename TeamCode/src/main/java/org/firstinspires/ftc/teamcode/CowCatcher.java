@@ -14,6 +14,9 @@ import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import java.io.File;
 
 /**
+ * RIGHT SERVO ONLY for now: the left servo is not working and stays limp (LEFT_ENABLED). The right one uses the
+ * positions measured on the robot with "Cowcatcher Tuner" (RIGHT_UP_POS, RIGHT_DOWN_POS), not the CAD angles.
+ *
  * Cow catcher r19f, two arms joined by the tray. The only place that holds catcher positions: the drive
  * programs, the autos and "Catcher Mount r19f" all use it.
  *
@@ -23,6 +26,15 @@ import java.io.File;
  * DOWN 0.355 and UP 0.638 are CALCULATED from the CAD and have NOT been tested on the robot.
  */
 final class CowCatcher {
+
+    // Set to true once the left servo works again. Its positions below are still the untested CAD ones.
+    static final boolean LEFT_ENABLED = false;
+
+    // Measured on the robot 12/30. Only valid with the tuner's PWM range and with the right servo FORWARD.
+    static final double RIGHT_UP_POS = 0.0;
+    static final double RIGHT_DOWN_POS = 0.345;
+    static final double TUNER_PWM_MIN_US = 600;
+    static final double TUNER_PWM_MAX_US = 2400;
 
     // goBILDA 300 deg torque servo. Without this range the hub sends 600 to 2400 us and a position
     // step would mean fewer degrees than the numbers below assume.
@@ -64,8 +76,13 @@ final class CowCatcher {
     private boolean directionSaved = false;
 
     private CowCatcher(ServoImplEx l, ServoImplEx r) {
-        left = new Side("Left", l, LEFT_REVERSED);
-        right = new Side("Right", r, RIGHT_REVERSED);
+        left = new Side("Left", l, LEFT_REVERSED, LEFT_ENABLED, false);
+        right = new Side("Right", r, RIGHT_REVERSED, true, true);
+        if (!LEFT_ENABLED) {
+            // One arm with a measured direction: there is no second arm to turn against it.
+            directionSaved = true;
+            return;
+        }
         String[] saved = ReadWriteFile.readFile(directionFile()).trim().split(" ");
         if (saved.length == 2 && isDirection(saved[0]) && isDirection(saved[1])) {
             left.setReversed(saved[0].equals("REVERSE"));
@@ -190,15 +207,21 @@ final class CowCatcher {
     static final class Side {
         final String name;
         private final ServoImplEx servo;
+        private final boolean enabled;    // false: never powered
+        private final boolean measured;   // true: tuner positions instead of CAD angles
         private boolean reversed;
         double target = CENTRE_DEG;
         private double command = CENTRE_DEG;
 
-        private Side(String name, ServoImplEx servo, boolean reversed) {
+        private Side(String name, ServoImplEx servo, boolean reversed, boolean enabled, boolean measured) {
             this.name = name;
             this.servo = servo;
-            servo.setPwmRange(new PwmControl.PwmRange(PWM_MIN_US, PWM_MAX_US));
+            this.enabled = enabled;
+            this.measured = measured;
+            servo.setPwmRange(measured ? new PwmControl.PwmRange(TUNER_PWM_MIN_US, TUNER_PWM_MAX_US)
+                    : new PwmControl.PwmRange(PWM_MIN_US, PWM_MAX_US));
             setReversed(reversed);
+            if (!enabled) servo.setPwmDisable();
         }
 
         private void setReversed(boolean rev) {
@@ -209,6 +232,7 @@ final class CowCatcher {
         private void start(double deg) {
             target = deg;
             command = deg;
+            if (!enabled) return;
             // Position before power, so the servo never wakes up at an older command.
             servo.setPosition(position());
             servo.setPwmEnable();
@@ -219,6 +243,7 @@ final class CowCatcher {
 
         /** Only at centre, which is the same position in both directions, so a flip moves nothing. */
         boolean flip() {
+            if (measured) return false;   // its direction is part of the measurement
             if (Math.abs(command - CENTRE_DEG) > 0.01 || Math.abs(target - CENTRE_DEG) > 0.01) return false;
             setReversed(!reversed);
             return true;
@@ -226,14 +251,21 @@ final class CowCatcher {
 
         private void update(double most) {
             command += Range.clip(target - command, -most, most);
-            servo.setPosition(position());
+            if (enabled) servo.setPosition(position());
         }
 
-        private boolean isMoving() { return Math.abs(target - command) > 0.01; }
+        private boolean isMoving() { return enabled && Math.abs(target - command) > 0.01; }
 
-        private double position() { return 0.5 + (command - CENTRE_DEG) / SERVO_RANGE_DEG; }
+        private double position() {
+            if (measured) {
+                double up = (command - DOWN_DEG) / (RIGHT_UP_DEG - DOWN_DEG);   // 0 = down, 1 = up
+                return Range.clip(RIGHT_DOWN_POS + up * (RIGHT_UP_POS - RIGHT_DOWN_POS), 0, 1);
+            }
+            return 0.5 + (command - CENTRE_DEG) / SERVO_RANGE_DEG;
+        }
 
         String report() {
+            if (!enabled) return "OFF (limp)";
             return String.format("arm %.1f deg, position %.3f, %s", command, position(),
                     reversed ? "REVERSE" : "FORWARD");
         }

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
@@ -18,6 +19,8 @@ import com.qualcomm.robotcore.hardware.ServoImplEx;
  *   Hold RIGHT TRIGGER + A   SAVE where the selected servo(s) are now as UP
  *   Hold RIGHT TRIGGER + B   SAVE where the selected servo(s) are now as DOWN
  *   Y                     go LIMP (power off both); any move button turns the selected servo(s) back on
+ *
+ * While CowCatcher.LEFT_ENABLED is false, the left servo stays limp: the mode is RIGHT only and X does nothing.
  *
  * The servos are OFF (limp) through INIT and after PLAY, until you press a move button.
  * The first press only turns a servo on: it jumps to START_POSITION at full speed. Later presses step it.
@@ -45,19 +48,25 @@ public class CowcatcherTuner extends LinearOpMode {
         ServoImplEx right = hardwareMap.get(ServoImplEx.class, HardwareNames.CATCHER_RIGHT);
         left.setDirection(LEFT_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
         right.setDirection(RIGHT_REVERSED ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
+        // Same range as CowCatcher uses for these numbers, whatever program ran before this one.
+        PwmControl.PwmRange range =
+                new PwmControl.PwmRange(CowCatcher.TUNER_PWM_MIN_US, CowCatcher.TUNER_PWM_MAX_US);
+        left.setPwmRange(range);
+        right.setPwmRange(range);
         left.setPwmDisable();   // both start limp; nothing is sent until a button press
         right.setPwmDisable();
         CowcatcherPositions saved = CowcatcherPositions.load();
 
         while (opModeInInit()) {
             telemetry.addLine("Cowcatcher Tuner: both servos are OFF (limp).");
-            telemetry.addLine("Starts in LEFT only mode. X switches LEFT / RIGHT / BOTH.");
+            telemetry.addLine(CowCatcher.LEFT_ENABLED ? "Starts in LEFT only mode. X switches LEFT / RIGHT / BOTH."
+                    : "RIGHT servo only. The left servo is turned off in the code.");
             telemetry.addLine("The first move press sends the servo to " + START_POSITION + ". Clear the arms' path.");
             telemetry.addData("Saved positions", saved.fromFile ? "loaded from the robot" : "none yet (using 0.5)");
             telemetry.update();
         }
 
-        Mode mode = Mode.LEFT;
+        Mode mode = CowCatcher.LEFT_ENABLED ? Mode.LEFT : Mode.RIGHT;
         double leftPos = START_POSITION, rightPos = START_POSITION;
         boolean leftOn = false, rightOn = false;
         boolean lastUp = false, lastDown = false, lastRb = false, lastLb = false, lastX = false, lastA = false, lastB = false;
@@ -67,7 +76,7 @@ public class CowcatcherTuner extends LinearOpMode {
             boolean up = gamepad1.dpad_up, down = gamepad1.dpad_down;
             boolean rb = gamepad1.right_bumper, lb = gamepad1.left_bumper, x = gamepad1.x;
 
-            if (x && !lastX) {
+            if (CowCatcher.LEFT_ENABLED && x && !lastX) {
                 mode = mode == Mode.LEFT ? Mode.RIGHT : mode == Mode.RIGHT ? Mode.BOTH : Mode.LEFT;
                 // in a single-servo mode, the other one goes limp so the two can't fight
                 if (mode == Mode.LEFT)  { right.setPwmDisable(); rightOn = false; }

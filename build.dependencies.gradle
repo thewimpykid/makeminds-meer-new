@@ -19,8 +19,9 @@ dependencies {
     implementation 'com.pedropathing:revhub:3.0.2'
     implementation 'com.pedropathing:tuning:1.0.3'
 
-    // FTC Dashboard (192.168.43.1:8080/dash). Exclude its SDK copy so the SDK 12 above is used.
-    implementation('com.acmerobotics.dashboard:dashboard:0.6.0') {
-        exclude group: 'org.firstinspires.ftc'
-    }
+    // FTC Dashboard: TURNED OFF for now. It is left out of the app, so it cannot start or open any ports.
+    // To turn it back on, remove the // from the 3 lines below. Page: 192.168.43.1:8080/dash
+    // implementation('com.acmerobotics.dashboard:dashboard:0.6.0') {
+    //     exclude group: 'org.firstinspires.ftc'   // use the SDK 12 above, not its own copy
+    // }
 }

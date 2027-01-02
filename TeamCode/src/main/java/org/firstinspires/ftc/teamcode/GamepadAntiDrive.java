@@ -49,7 +49,7 @@ public class GamepadAntiDrive extends LinearOpMode {
     static final double GATE_CLOSED_DEG = 80;
     static final double GATE_TRAVEL_DEG = 255;       // Axon: 255 deg over 500-2500 us
     static final double GATE_PWM_MIN_US = 500;
-    static final double GATE_PWM_MAX_US = 2200;
+    static final double GATE_PWM_MAX_US = 2500;      // 80 deg closed was measured (Sigmaz) with 500-2500 us
 
     static final double TRIGGER_PRESS_THRESHOLD = 0.5;
 

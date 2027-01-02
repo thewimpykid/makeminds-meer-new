@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Shoot and park: shoot the preloads, then drive to the end point.
  *
  *   INIT   gate closed, Pinpoint set up (keep the robot still)
- *          cow catcher arms go UP slowly (about 4 s, HANDS OFF); locked until the direction check is saved
+ *          cow catcher arms jump straight UP (full speed, HANDS OFF); locked until the direction check is saved
  *   PLAY   1. SHOOT PRELOADS at START:
  *             spin the outtake up to SHOOT_RPM (P + F control, same as GamepadAntiDrive),
  *             open the gate, intake/transfer at GATE_OPEN_PAUSE_POWER for GATE_OPEN_PAUSE_S,

@@ -29,16 +29,17 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 
-// Panels (192.168.43.1:8001). 1.0.21 is the build for FTC SDK 12.x. The Limelight proxy (:5801) comes from FTC Dashboard.
+// Panels (192.168.43.1:8001): TURNED OFF for now. It is left out of the app, so it cannot start or open any ports.
+// To turn it back on, remove the // from the dependencies block below. 1.0.21 is the build for FTC SDK 12.x.
 repositories {
     maven { url = "https://mymaven.bylazar.com/releases" }
     maven { url = "https://repo.dairy.foundation/releases" }
 }
 
-dependencies {
-    // limelightproxy excluded: FTC Dashboard already runs a Limelight proxy on ports 5800-5807,
-    // and a second one crashes the app at startup (BindException: Address already in use)
-    implementation('com.bylazar:fullpanels:1.0.21') {
-        exclude group: 'com.bylazar', module: 'limelightproxy'
-    }
-}
+// dependencies {
+//     // limelightproxy excluded: FTC Dashboard already runs a Limelight proxy on ports 5800-5807,
+//     // and a second one crashes the app at startup (BindException: Address already in use)
+//     implementation('com.bylazar:fullpanels:1.0.21') {
+//         exclude group: 'com.bylazar', module: 'limelightproxy'
+//     }
+// }

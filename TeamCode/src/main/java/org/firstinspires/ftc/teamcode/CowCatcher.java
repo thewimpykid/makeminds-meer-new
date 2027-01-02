@@ -152,6 +152,15 @@ final class CowCatcher {
     void moveUp() { moveTo(LEFT_UP_DEG, RIGHT_UP_DEG); }
 
     /**
+     * For the autos' INIT: powers the arms straight at UP. NOT slow (full servo speed), but it never drops the
+     * arms to DOWN first, which the slow moveUp() does when it doesn't know where they are. Same direction lock.
+     */
+    void jumpUp() {
+        if (!directionSaved) return;
+        start(LEFT_UP_DEG, RIGHT_UP_DEG);
+    }
+
+    /**
      * For the drive programs and autos: both arms slowly to these angles. Refused until the direction check is
      * saved, because one arm going up while the other goes down would twist the tray.
      */
@@ -171,12 +180,12 @@ final class CowCatcher {
     }
 
     /**
-     * For the autos, instead of waitForStart(): raises the arms during INIT, because with the arms down the robot
-     * is longer than 18 in (R102, R103.B). Never in a TeleOp: its INIT falls between auto and teleop, where
-     * powered movement is a foul (G403). If PLAY comes early, the auto's own update() calls finish the move.
+     * For the autos, instead of waitForStart(): jumps the arms straight UP at the start of INIT (full speed, no
+     * drop to DOWN first), because with the arms down the robot is longer than 18 in (R102, R103.B). Never in a
+     * TeleOp: its INIT falls between auto and teleop, where powered movement is a foul (G403).
      */
     static void raiseUntilStart(LinearOpMode auto, CowCatcher catcher, String readyLine) {
-        if (catcher != null) catcher.moveUp();
+        if (catcher != null) catcher.jumpUp();
         while (auto.opModeInInit()) {
             if (catcher != null) catcher.update();
             auto.telemetry.addLine(readyLine);
